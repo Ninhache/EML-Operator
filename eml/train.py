@@ -88,3 +88,49 @@ def train_formula(
             return complex_mse(model(x_data), y_target).item()
         except Exception:
             return math.inf
+
+
+def multi_restart(
+    depth: int,
+    x_data: torch.Tensor,
+    y_target: torch.Tensor,
+    *,
+    n_restarts: int   = 20,
+    init_scale: float = 0.3,
+    seed_offset: int  = 0,
+    progress: bool    = True,
+    **train_kwargs,
+):
+    """Run n_restarts independent initialisations; return (best_model, best_mse)."""
+    import copy
+    best_model, best_mse = None, math.inf
+    if progress:
+        print(f"  depth={depth}, params={5*2**depth-6}, restarts={n_restarts}")
+
+    for restart in range(n_restarts):
+        torch.manual_seed(seed_offset + restart)
+        model = EMLMasterFormula(depth=depth)
+        with torch.no_grad():
+            for p in model.parameters():
+                p.normal_(0.0, init_scale)
+        mse    = train_formula(model, x_data, y_target, **train_kwargs)
+        marker = ""
+        if mse < best_mse:
+            best_mse, best_model = mse, copy.deepcopy(model)
+            marker = "  ← best"
+        if progress:
+            print(f"  restart {restart+1:2d}/{n_restarts}  mse={mse:.3e}{marker}")
+
+    return best_model, best_mse
+
+
+def snap_and_evaluate(
+    model: EMLMasterFormula,
+    x_data: torch.Tensor,
+    y_target: torch.Tensor,
+):
+    """Return (pre_snap_mse, post_snap_mse) without mutating model."""
+    pre_mse  = complex_mse(model(x_data), y_target).item()
+    snapped  = model.snapped_copy()
+    post_mse = complex_mse(snapped(x_data), y_target).item()
+    return pre_mse, post_mse
