@@ -53,7 +53,7 @@ def train_formula(
         except Exception:
             with torch.no_grad():
                 for p in model.parameters():
-                    p.mul_(0.5)
+                    p.data.mul_(0.5)
             continue
 
         if not (torch.isfinite(pred.real).all() and torch.isfinite(pred.imag).all()):
@@ -62,7 +62,7 @@ def train_formula(
                 break
             with torch.no_grad():
                 for p in model.parameters():
-                    p.mul_(0.5)
+                    p.data.mul_(0.5)
             continue
 
         nan_count = 0
@@ -72,7 +72,7 @@ def train_formula(
         if not torch.isfinite(loss):
             with torch.no_grad():
                 for p in model.parameters():
-                    p.mul_(0.5)
+                    p.data.mul_(0.5)
             continue
 
         loss.backward()
