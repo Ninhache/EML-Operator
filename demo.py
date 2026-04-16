@@ -35,6 +35,7 @@ import torch
 from eml.core import verify_constructions
 from eml.formula import EMLMasterFormula
 from eml.train import train_formula, multi_restart, snap_and_evaluate, complex_mse
+from eml.viz import push_screen
 
 # ─────────────────────────────────────────────────────────────────────────────
 # ANSI helpers
@@ -123,6 +124,8 @@ def part1() -> None:
     print("  Grammar:  S → 1 | eml(S, S)")
     print()
     verify_constructions()
+    push_screen("eml(x, 1)", label="exp(x) — construction")
+    push_screen("eml(1, eml(eml(1, x), 1))", label="ln(x) — construction")
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -147,6 +150,8 @@ def part2_exp() -> None:
         if ok:
             successes += 1
         expr = m.snapped_copy().to_expression()
+        if ok:
+            push_screen(expr, label=f"exp(x) — SR seed {seed}")
         print(f"  seed {seed}: snap_mse={post:.1e}  {'✓' if ok else '✗'}  {label(expr)}")
 
     print(f"\n  {successes}/{n} exact recoveries from random init.")
@@ -178,6 +183,8 @@ def part2_ln_perturbed() -> None:
         if ok:
             successes += 1
         expr = m.snapped_copy().to_expression() if ok else "—"
+        if ok:
+            push_screen(expr, label=f"ln(x) — perturbed trial {trial + 1}")
         mark = f"{GRN}✓{R}" if ok else f"{YLW}✗{R}"
         print(f"  trial {trial+1:2d}: pre_mse={pre_mse:.2e}  snap={post:.2e}  "
               f"{mark}  {label(expr)}")
@@ -244,6 +251,7 @@ def part3() -> None:
     m = make_ln_model(init_val=50.0)   # hard one-hot
     mse = complex_mse(m(x), y).item()
     expr = m.to_expression()
+    push_screen(expr, label="ln(x) — manual wiring")
 
     print(f"  Expression : {BOLD}{expr}{R}")
     print(f"  MSE        : {mse:.3e}  {'← machine epsilon²' if mse < EXACT else ''}")
